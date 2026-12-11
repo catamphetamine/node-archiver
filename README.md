@@ -1,89 +1,163 @@
 # Archiver
 
-A streaming interface for archive generation
+Creates `.zip` or `.tar` archives using Node.js Streams (supports Node.js 18+).
 
-Visit the [API documentation](https://www.archiverjs.com/) for a list of all methods available.
+[Forked](https://github.com/archiverjs/node-archiver/issues/819#issuecomment-3945988393) from version `8.0.0` of [`archiver`](https://www.npmjs.com/package/archiver) package. Changes:
+
+* Includes TypeScript definitions
+* Has CommonJS exports
+* Updated old dependencies: `readdir-glob`, `is-stream`
+* Removed obsolete dependencies: `lazystream`
+* Minor fixes in the docs
+* Additional `/zip` export with simplified API
 
 ## Install
 
 ```bash
-npm install archiver --save
+npm install archiver-node --save
 ```
 
-## Quick Start
+## Use
+
+For simplified use, consider `archiver-node/zip` subpackage.
 
 ```js
-import fs from "fs";
-import { ZipArchive } from "archiver";
+import ZipArchive from 'archiver-node/zip'
 
-// create a file to stream archive data to.
-const output = fs.createWriteStream(__dirname + "/example.zip");
-const archive = new ZipArchive({
-  zlib: { level: 9 }, // Sets the compression level.
-});
+const archive = new ZipArchive()
 
-// listen for all archive data to be written
-// 'close' event is fired only when a file descriptor is involved
-output.on("close", function () {
-  console.log(archive.pointer() + " total bytes");
-  console.log(
-    "archiver has been finalized and the output file descriptor has closed.",
-  );
-});
+// Add a file from stream.
+archive.add(fs.createReadStream("/path/to/file1.txt"), "file1.txt")
 
-// This event is fired when the data source is drained no matter what was the data source.
-// It is not part of this library but rather from the NodeJS Stream API.
-// @see: https://nodejs.org/api/stream.html#stream_event_end
-output.on("end", function () {
-  console.log("Data has been drained");
-});
+// Add a file from string.
+archive.add("some text", "file2.txt")
 
-// good practice to catch warnings (ie stat failures and other non-blocking errors)
-archive.on("warning", function (err) {
-  if (err.code === "ENOENT") {
-    // log warning
-  } else {
-    // throw error
-    throw err;
-  }
-});
+// Add a file from buffer.
+archive.add(Buffer.from(...), "file3.txt")
 
-// good practice to catch this error explicitly
-archive.on("error", function (err) {
-  throw err;
-});
+// Add a file from disk.
+archive.includeFile("/path/to/file4.txt", "file4.txt")
 
-// pipe archive data to the file
-archive.pipe(output);
+// Add a directory from disk.
+archive.includeDirectory("/path/to/directory", "directory")
 
-// append a file from stream
-const file1 = __dirname + "/file1.txt";
-archive.append(fs.createReadStream(file1), { name: "file1.txt" });
+// Add a directory from disk, putting its contents at the root of archive,
+// i.e. without creating a sub-directory.
+archive.includeDirectory("/path/to/directory")
 
-// append a file from string
-archive.append("string cheese!", { name: "file2.txt" });
+// Add all files that match a "glob" pattern relative to a certain directory.
+archive.includeFilesByMatch("/path/to/directory", "file*.txt")
 
-// append a file from buffer
-const buffer3 = Buffer.from("buff it!");
-archive.append(buffer3, { name: "file3.txt" });
+// Finalize the archive, i.e. nothing else will be added to it.
+// It will start writing the archive data from this point.
+const archiveDataStream = archive.write()
 
-// append a file
-archive.file("file1.txt", { name: "file4.txt" });
+// Pipe the archive data to an output stream.
+archiveDataStream.pipe(fs.createWriteStream("/path/to/archive.zip"))
 
-// append files from a sub-directory and naming it `new-subdir` within the archive
-archive.directory("subdir/", "new-subdir");
-
-// append files from a sub-directory, putting its contents at the root of archive
-archive.directory("subdir/", false);
-
-// append files from a glob pattern
-archive.glob("file*.txt", { cwd: __dirname });
-
-// finalize the archive (ie we are done appending files but streams have to finish yet)
-// 'close', 'end' or 'finish' may be fired right after calling this method so register to them beforehand
-archive.finalize();
+// (optional)
+// When the archive has been written.
+archive.promise.then(() => {
+  // Print the size of the archive (in bytes).
+  console.log(archive.size)
+})
 ```
 
-## Formats
+For classic use, see the [API documentation](https://www.archiverjs.com/) of the original `archiver` package.
 
-Archiver ships with out of the box support for TAR and ZIP archives.
+```js
+import { ZipArchive, TarArchive, JsonArchive } from 'archiver-node'
+
+const archive = new ZipArchive()
+
+// Catch "non-critical" errors.
+archive.on("warning", (error) => {
+  if (error.code === "ENOENT") {
+    console.warn(error)
+  } else {
+    throw error
+  }
+})
+
+// Catch errors.
+archive.on("error", (error) => {
+  throw error
+})
+
+// Pipe the archive data to an output stream.
+// The archive data will start being written as soon as `.finalize()` is called.
+archive.pipe(fs.createWriteStream("/path/to/archive.zip"))
+
+// Add a file from stream.
+archive.append(fs.createReadStream("/path/to/file1.txt"), { name: "file1.txt" })
+
+// Add a file from string.
+archive.append("some text", { name: "file2.txt" })
+
+// Add a file from buffer.
+archive.append(Buffer.from(...);, { name: "file3.txt" })
+
+// Add a file from disk.
+archive.file("/path/to/file4.txt", { name: "file4.txt" })
+
+// Add a directory from disk.
+archive.directory("/path/to/directory", "directory")
+
+// Add a directory from disk, putting its contents at the root of archive,
+// i.e. without creating a sub-directory.
+archive.directory("/path/to/directory", false)
+
+// Add all files that match a "glob" pattern relative to a certain directory.
+archive.glob("file*.txt", { cwd: "/path/to/directory" })
+
+// Finalize the archive, i.e. nothing else will be added to it.
+// It will start writing the archive data from this point.
+//
+// "close", "end" or "finish" events may start being emitted on the `archive` instance
+// or the output stream right after calling this method, so add any required event listeners
+// on any of those streams beforehand.
+//
+archive.finalize()
+```
+
+`ZipArchive` class constructor accepts `options` argument:
+
+```js
+new ZipArchive({
+  // (optional)
+  // One can pass a `zlib` object with `zlib` options such as compression level
+  // as specified in Node.js docs: https://nodejs.org/api/zlib
+  zlib: { level: 9 }
+})
+```
+
+## Archive Types
+
+Supported archive types: `.zip`, `.tar`, `.tar.gz`/`.tgz`.
+
+A developer could implement their own archive type by extending the exported `Archiver` class.
+
+```js
+import { Archiver } from 'archiver-node'
+
+class NewTypeOfArchive extends Archiver {
+  constructor(options) {
+    super(options)
+    this._format = "new-type-of-archive"
+    this._module = new NewTypeOfArchiveModule(options)
+    this._supportsDirectory = true
+    this._supportsSymlink = true
+    this._modulePipe()
+  }
+}
+
+// See TypeScript definition of `Module` class.
+class NewTypeOfArchiveModule {
+  constructor(options) { ... }
+  append(source, data, callback) { ... }
+  finalize() { ... }
+  on() { ... }
+  pipe() { ... }
+  unpipe() { ... }
+}
+```
