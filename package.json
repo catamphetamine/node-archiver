@@ -1,7 +1,7 @@
 {
-  "name": "archiver-node",
+  "name": "archiver-node-lite",
   "version": "9.0.0",
-  "description": "a streaming interface for archive generation",
+  "description": "Same as \"archiver-node\" package but without dependencies: `readdir-glob`, `tar-stream`, `buffer-crc32`",
   "homepage": "https://github.com/catamphetamine/node-archiver",
   "author": {
     "name": "Chris Talkington",
@@ -30,7 +30,7 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=18"
   },
   "scripts": {
     "test": "mocha --bail \"source/**/*.test.js\" \"test/*.test.js\" \"test/!(exports)/**/*.test.js\"",
@@ -44,12 +44,9 @@
   },
   "dependencies": {
     "async": "^3.2.6",
-    "buffer-crc32": "^1.0.0",
     "is-stream": "^4.0.1",
     "normalize-path": "^3.0.0",
     "readable-stream": "^4.7.0",
-    "readdir-glob": "^4.0.0",
-    "tar-stream": "^3.1.7",
     "zip-stream": "^7.0.2"
   },
   "devDependencies": {
