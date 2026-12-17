@@ -1,3 +1,11 @@
+## `9.0.1` // 17.12.2026
+
+* If you're using `archiver-node/zip` subpackage:
+	* Now it attaches an `"error"` event listener to any `Stream` that is `.add()`-ed to the archive. This way, in case of an `"error"` in any of the `.add()`ed `Stream`s, it can emit an `"error"` event on the `archiver` instance.
+	* Inside the `"error"` event listener of the `archiver` instance, it now `.abort()`s the creation of the archive, emits an `"error"` event in the output stream and `.destroy()`s it. A developer can also perform any additional clean-up, such as `.destroy()`ing any of the `.add()`ed `Stream`s, by attaching a custom `.onAbort(listener)`.
+	* You should no longer call the `.write()` method to get the archive stream. Instead, use the `.stream` property to get the archive stream at any time.
+	* Accessing `.promise` property will now disable any `"error"` events from being emitted on the `.stream`. So either use `.stream`'s `"end"`/`"error"` handling logic, or `.promise`'s `try`/`catch` error handling logic — whichever one you prefer.
+
 ## `9.0.0` // 11.12.2026
 
 * Updated `readdir-glob` from `3.x` to `4.x`.

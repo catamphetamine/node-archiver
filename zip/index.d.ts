@@ -1,6 +1,6 @@
 import type { Readable } from 'node:stream'
 
-import type { ZipOptions } from '../index.d.js';
+import type { ZipOptions } from '../index.d.js'
 
 export default class ZipArchive {
 	constructor(options?: ZipOptions);
@@ -8,7 +8,8 @@ export default class ZipArchive {
 	includeFile(pathToFile: string, internalPath: string): void;
 	includeFilesByMatch(pathToDirectory: string, filePathPattern: string): void;
 	includeDirectory(pathToDirectory: string, internalPath?: string): void;
-	write(): Readable;
+	onAbort(listener: () => void): void;
+	stream: Readable;
 	promise: Promise<void>;
 	size?: number;
 }
